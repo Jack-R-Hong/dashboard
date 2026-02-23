@@ -1,0 +1,8 @@
+project_name: "ZeroClaw WebPush Dashboard"
+output_folder: "_bmad/output"
+planning_artifacts: "_bmad/docs"
+product_knowledge: "_bmad/knowledge"
+user_name: "Jack"
+communication_language: "zh-TW"
+document_output_language: "en"
+user_skill_level: "expert"
