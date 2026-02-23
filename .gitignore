@@ -1,0 +1,8 @@
+target/
+dist/
+*.pem
+*.key
+*.cert
+*.db
+.env
+node_modules/

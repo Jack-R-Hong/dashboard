@@ -1,0 +1,88 @@
+[package]
+name = "zeroclaw-dashboard"
+version = "0.1.0"
+edition = "2021"
+description = "ZeroClaw WebPush Dashboard - Secure, self-hosted push notification dashboard"
+license = "MIT"
+
+[dependencies]
+# UI Framework
+dioxus = { version = "0.7", features = ["fullstack", "router"] }
+
+# Server-only dependencies
+axum = { version = "0.8", optional = true }
+tokio = { version = "1", features = ["full"], optional = true }
+dioxus-cli-config = { version = "0.7", optional = true }
+
+# Crypto
+chacha20poly1305 = "0.10"
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+zeroize = { version = "1", features = ["derive"] }
+argon2 = "0.5"
+rand = "0.8"
+
+# Database (server-only)
+rusqlite = { version = "0.32", features = ["bundled-sqlcipher"], optional = true }
+
+# WebPush (server-only)
+web-push-core = { path = "../web-push/crates/core", optional = true }
+
+# Auth
+jsonwebtoken = "9"
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"], optional = true }
+
+# Error handling
+thiserror = "2"
+anyhow = "1"
+
+# Utilities
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+base64 = "0.22"
+subtle = "2"
+url = "2"
+
+# WASM interop (web-only)
+web-sys = { version = "0.3", features = [
+    "Navigator",
+    "ServiceWorkerContainer",
+    "ServiceWorkerRegistration",
+    "MessageEvent",
+    "Notification",
+    "NotificationPermission",
+    "PushManager",
+    "PushSubscription",
+    "PushSubscriptionOptionsInit",
+    "Window",
+], optional = true }
+wasm-bindgen = { version = "0.2", optional = true }
+js-sys = { version = "0.3", optional = true }
+gloo-timers = { version = "0.3", features = ["futures"], optional = true }
+hex = "0.4.3"
+sha2 = "0.10.9"
+
+[features]
+default = []
+server = [
+    "dioxus/server",
+    "dep:axum",
+    "dep:tokio",
+    "dep:dioxus-cli-config",
+    "dep:rusqlite",
+    "dep:web-push-core",
+    "dep:tracing-subscriber",
+]
+web = [
+    "dioxus/web",
+    "dep:web-sys",
+    "dep:wasm-bindgen",
+    "dep:js-sys",
+    "dep:gloo-timers",
+]
