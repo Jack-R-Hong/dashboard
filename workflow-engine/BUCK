@@ -1,0 +1,47 @@
+rust_library(
+    name = "workflow-engine",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2021",
+    deps = [
+        "//third-party:async-trait",
+        "//third-party:chrono",
+        "//third-party:serde",
+        "//third-party:serde_json",
+        "//third-party:serde_yaml",
+        "//third-party:thiserror",
+        "//third-party:tokio",
+        "//third-party:tracing",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+rust_test(
+    name = "unit-tests",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2021",
+    deps = [
+        "//third-party:async-trait",
+        "//third-party:chrono",
+        "//third-party:serde",
+        "//third-party:serde_json",
+        "//third-party:serde_yaml",
+        "//third-party:thiserror",
+        "//third-party:tokio",
+        "//third-party:tracing",
+    ],
+)
+
+rust_test(
+    name = "integration-tests",
+    srcs = glob(["tests/**/*.rs"]),
+    crate_root = "tests/integration.rs",
+    edition = "2021",
+    deps = [
+        ":workflow-engine",
+        "//third-party:async-trait",
+        "//third-party:serde_json",
+        "//third-party:tokio",
+    ],
+)

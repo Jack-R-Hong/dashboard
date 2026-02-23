@@ -6,3 +6,8 @@ dist/
 *.db
 .env
 node_modules/
+
+# Buck2
+buck-out/
+workflow-engine/third-party/vendor/
+workflow-engine/third-party/.cargo/
