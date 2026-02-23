@@ -10,10 +10,19 @@ pub struct WorkflowDef {
     #[serde(default)]
     pub triggers: Vec<Trigger>,
     #[serde(default)]
+    pub skills: Vec<SkillDef>,
+    #[serde(default)]
     pub inputs: HashMap<String, InputDef>,
     pub steps: Vec<StepDef>,
     #[serde(default)]
     pub outputs: HashMap<String, String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SkillDef {
+    pub name: String,
+    #[serde(default)]
+    pub description: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -54,6 +63,8 @@ pub struct StepDef {
     pub action: String,
     #[serde(default)]
     pub inputs: HashMap<String, serde_json::Value>,
+    #[serde(default)]
+    pub skills: Vec<String>,
     #[serde(default)]
     pub when: Option<String>,
     #[serde(default)]

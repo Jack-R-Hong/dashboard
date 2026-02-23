@@ -1,5 +1,6 @@
 [application]
 name = "zeroclaw-dashboard"
+default_platform = "fullstack"
 out_dir = "dist"
 asset_dir = "assets"
 

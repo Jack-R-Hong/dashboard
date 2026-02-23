@@ -69,6 +69,9 @@ impl<S: Send + Sync + 'static> WorkflowEngine<S> {
                 });
             }
 
+            let declared_skills: std::collections::HashSet<&str> =
+                wf.skills.iter().map(|s| s.name.as_str()).collect();
+
             let mut seen_ids = std::collections::HashSet::new();
             for step in &wf.steps {
                 if !seen_ids.insert(&step.id) {
@@ -86,6 +89,18 @@ impl<S: Send + Sync + 'static> WorkflowEngine<S> {
                         message: format!("unknown action: {}", step.action),
                     });
                 }
+
+                for skill_ref in &step.skills {
+                    if !declared_skills.contains(skill_ref.as_str()) {
+                        issues.push(ValidationIssue {
+                            workflow: wf.name.clone(),
+                            step_id: Some(step.id.clone()),
+                            message: format!(
+                                "references undeclared skill: {skill_ref}"
+                            ),
+                        });
+                    }
+                }
             }
         }
         issues
@@ -97,6 +112,13 @@ impl<S: Send + Sync + 'static> WorkflowEngine<S> {
 
     pub fn get_workflow(&self, name: &str) -> Option<&WorkflowDef> {
         self.workflows.get(name)
+    }
+
+    pub fn get_skills(&self, workflow_name: &str) -> Vec<&crate::model::SkillDef> {
+        self.workflows
+            .get(workflow_name)
+            .map(|wf| wf.skills.iter().collect())
+            .unwrap_or_default()
     }
 
     pub async fn run(
@@ -112,7 +134,11 @@ impl<S: Send + Sync + 'static> WorkflowEngine<S> {
 
         self.validate_inputs(wf, &inputs)?;
 
+        let skills_map: HashMap<String, &crate::model::SkillDef> =
+            wf.skills.iter().map(|s| (s.name.clone(), s)).collect();
+
         let mut tmpl = TemplateEngine::new(inputs);
+        tmpl.set_skills(&wf.skills);
         let mut steps_executed = 0;
         let mut steps_skipped = 0;
 
@@ -129,7 +155,28 @@ impl<S: Send + Sync + 'static> WorkflowEngine<S> {
                 }
             }
 
-            let resolved_inputs = tmpl.resolve_inputs(&step.inputs, &step.id)?;
+            let mut resolved_inputs = tmpl.resolve_inputs(&step.inputs, &step.id)?;
+
+            if !step.skills.is_empty() {
+                let step_skills: Vec<serde_json::Value> = step
+                    .skills
+                    .iter()
+                    .filter_map(|name| {
+                        skills_map.get(name).map(|s| {
+                            serde_json::json!({
+                                "name": s.name,
+                                "description": s.description,
+                            })
+                        })
+                    })
+                    .collect();
+                if let Some(obj) = resolved_inputs.as_object_mut() {
+                    obj.insert(
+                        "__skills__".to_string(),
+                        serde_json::Value::Array(step_skills),
+                    );
+                }
+            }
 
             let handler = self
                 .handlers

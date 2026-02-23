@@ -796,6 +796,7 @@ fn test_encryption_wrong_key_fails() {
 | Auth | `jsonwebtoken` | JWT creation/validation |
 | Secrets | `zeroize` | Memory zeroing for sensitive data |
 | UI | `dioxus` (with fullstack feature) | Chosen framework |
+| Visualization | `workflow-viz` (local `workflow-viz/`) | Charts, node editor, workflow visualization — feature-gated |
 | WASM interop | `web-sys`, `js-sys`, `wasm-bindgen` | Browser API access from WASM |
 | Logging | `tracing`, `tracing-subscriber` | Structured logging (consistent with ZeroClaw) |
 | Error handling | `thiserror`, `anyhow` | Error types (thiserror for libs, anyhow for apps) |
@@ -879,6 +880,27 @@ zeroclaw-dashboard/
 │   └── wasm/
 │       └── sw_bridge_test.rs       # Service Worker bridge in WASM
 │
+├── workflow-viz/                    # Visualization library crate (feature-gated)
+│   ├── Cargo.toml                  # Features: charts, node-editor, workflow-integration, app, full
+│   ├── src/
+│   │   ├── lib.rs                  # Feature-gated module exports
+│   │   ├── charts/                 # Feature: "charts" (egui_plot)
+│   │   │   ├── mod.rs
+│   │   │   ├── types.rs            # DataPoint, Series, ChartConfig
+│   │   │   ├── line.rs             # LineChart widget
+│   │   │   ├── bar.rs              # BarChart widget
+│   │   │   └── scatter.rs          # ScatterPlot widget
+│   │   ├── editor/                 # Feature: "node-editor" (egui-snarl)
+│   │   │   ├── mod.rs
+│   │   │   ├── types.rs            # PortType, PortDef
+│   │   │   ├── node.rs             # WorkflowNode, NodeKind, NodeProperty
+│   │   │   └── graph.rs            # WorkflowEditor (SnarlViewer impl)
+│   │   └── integration/            # Feature: "workflow-integration" (workflow-engine bridge)
+│   │       ├── mod.rs
+│   │       └── convert.rs          # workflow_to_nodes, step_to_node, nodes_to_step_ids
+│   └── examples/
+│       └── demo.rs                 # Standalone eframe demo app (feature: "app")
+│
 └── zeroclaw-channel/               # Standalone crate for upstream contribution
     ├── Cargo.toml                  # Depends on web-push-core (path = "../../web-push/crates/core")
     │                               # + chacha20poly1305, x25519-dalek, zeroize for E2E layer
@@ -904,6 +926,10 @@ zeroclaw-dashboard/
 | `src/hooks/` | Dioxus reactive hooks — bridge UI ↔ logic | WASM |
 | `src/types/` | Type definitions — serializable, shared | Both |
 | `zeroclaw-channel/` | Standalone ZeroClaw contribution | Native only |
+| `workflow-viz/` | Charts, node-based workflow editor, workflow-engine bridge | Native (egui) |
+| `workflow-viz/src/charts/` | Line, bar, scatter chart widgets via egui_plot | Native (egui) |
+| `workflow-viz/src/editor/` | Interactive node graph editor via egui-snarl | Native (egui) |
+| `workflow-viz/src/integration/` | Convert between WorkflowDef ↔ visual node graph | Native (egui) |
 | `assets/` | Static JS/CSS — minimal, no sensitive logic | Browser JS |
 
 ### Conditional Compilation Rules

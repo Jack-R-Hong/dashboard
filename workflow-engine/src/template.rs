@@ -6,6 +6,7 @@ use crate::error::WorkflowError;
 pub struct TemplateEngine {
     inputs: serde_json::Value,
     step_outputs: HashMap<String, serde_json::Value>,
+    skills: HashMap<String, serde_json::Value>,
     env_vars: HashMap<String, String>,
 }
 
@@ -15,7 +16,20 @@ impl TemplateEngine {
         Self {
             inputs,
             step_outputs: HashMap::new(),
+            skills: HashMap::new(),
             env_vars,
+        }
+    }
+
+    pub fn set_skills(&mut self, skills: &[crate::model::SkillDef]) {
+        for skill in skills {
+            self.skills.insert(
+                skill.name.clone(),
+                serde_json::json!({
+                    "name": skill.name,
+                    "description": skill.description,
+                }),
+            );
         }
     }
 
@@ -137,6 +151,25 @@ impl TemplateEngine {
                     step_id: step_id.to_string(),
                     message: format!("output path not found: {path}"),
                 })
+            }
+            Some(&"skills") if parts.len() >= 2 => {
+                let skill_name = parts[1];
+                let skill =
+                    self.skills
+                        .get(skill_name)
+                        .ok_or_else(|| WorkflowError::TemplateError {
+                            step_id: step_id.to_string(),
+                            message: format!("skill not found: {skill_name}"),
+                        })?;
+                if parts.len() == 2 {
+                    Ok(skill.clone())
+                } else {
+                    let json_path = &parts[2..];
+                    navigate_json(skill, json_path).ok_or_else(|| WorkflowError::TemplateError {
+                        step_id: step_id.to_string(),
+                        message: format!("skill path not found: {path}"),
+                    })
+                }
             }
             Some(&"env") if parts.len() == 2 => {
                 let var = parts[1];

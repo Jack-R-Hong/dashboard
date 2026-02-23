@@ -1,6 +1,28 @@
 use async_trait::async_trait;
 use workflow_engine::{StepError, StepHandler, WorkflowEngine};
 
+struct AgentHandler;
+
+#[async_trait]
+impl StepHandler<TestState> for AgentHandler {
+    fn action_name(&self) -> &str {
+        "agent.execute"
+    }
+
+    async fn execute(
+        &self,
+        inputs: serde_json::Value,
+        _state: &TestState,
+    ) -> Result<serde_json::Value, StepError> {
+        let skills = inputs.get("__skills__").cloned().unwrap_or(serde_json::json!([]));
+        let prompt = inputs["prompt"].as_str().unwrap_or_default().to_string();
+        Ok(serde_json::json!({
+            "response": format!("executed with prompt: {prompt}"),
+            "skills_used": skills,
+        }))
+    }
+}
+
 struct TestState {
     multiplier: i64,
 }
@@ -380,4 +402,133 @@ steps:
     engine.load_workflow(yaml).unwrap();
     let issues = engine.validate();
     assert!(issues.iter().any(|i| i.message.contains("duplicate")));
+}
+
+#[tokio::test]
+async fn skills_passed_to_handler() {
+    let mut engine = WorkflowEngine::<TestState>::new();
+    engine.register(AgentHandler);
+
+    let yaml = r#"
+name: agent-workflow
+version: "1.0"
+skills:
+  - name: code-review
+    description: "Review code quality"
+  - name: web-search
+    description: "Search the web"
+steps:
+  - id: review
+    action: agent.execute
+    skills: ["code-review", "web-search"]
+    inputs:
+      prompt: "review this code"
+outputs:
+  response: "{{ steps.review.response }}"
+  skills_used: "{{ steps.review.skills_used }}"
+"#;
+
+    engine.load_workflow(yaml).unwrap();
+    let state = TestState { multiplier: 1 };
+    let result = engine
+        .run("agent-workflow", serde_json::json!({}), &state)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        result.outputs["response"],
+        "executed with prompt: review this code"
+    );
+
+    let skills_used = result.outputs["skills_used"].as_array().unwrap();
+    assert_eq!(skills_used.len(), 2);
+    assert_eq!(skills_used[0]["name"], "code-review");
+    assert_eq!(skills_used[1]["name"], "web-search");
+}
+
+#[tokio::test]
+async fn skills_template_reference() {
+    let mut engine = WorkflowEngine::<TestState>::new();
+    engine.register(AgentHandler);
+
+    let yaml = r#"
+name: skill-template
+version: "1.0"
+skills:
+  - name: playwright
+    description: "Browser automation via Playwright"
+steps:
+  - id: run
+    action: agent.execute
+    skills: ["playwright"]
+    inputs:
+      prompt: "use {{ skills.playwright.description }}"
+outputs:
+  response: "{{ steps.run.response }}"
+"#;
+
+    engine.load_workflow(yaml).unwrap();
+    let state = TestState { multiplier: 1 };
+    let result = engine
+        .run("skill-template", serde_json::json!({}), &state)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        result.outputs["response"],
+        "executed with prompt: use Browser automation via Playwright"
+    );
+}
+
+#[test]
+fn validate_undeclared_skill_reference() {
+    let mut engine = WorkflowEngine::<TestState>::new();
+    engine.register(AgentHandler);
+
+    let yaml = r#"
+name: bad-skills
+version: "1.0"
+skills:
+  - name: code-review
+steps:
+  - id: run
+    action: agent.execute
+    skills: ["code-review", "nonexistent"]
+"#;
+
+    engine.load_workflow(yaml).unwrap();
+    let issues = engine.validate();
+    assert_eq!(issues.len(), 1);
+    assert!(issues[0].message.contains("nonexistent"));
+}
+
+#[test]
+fn get_skills_from_engine() {
+    let mut engine = WorkflowEngine::<TestState>::new();
+    engine.register(AgentHandler);
+
+    let yaml = r#"
+name: skill-list
+version: "1.0"
+skills:
+  - name: git-master
+    description: "Git operations"
+  - name: frontend-ui-ux
+    description: "UI/UX design"
+steps:
+  - id: noop
+    action: agent.execute
+    inputs:
+      prompt: "hello"
+"#;
+
+    engine.load_workflow(yaml).unwrap();
+    let skills = engine.get_skills("skill-list");
+    assert_eq!(skills.len(), 2);
+    assert_eq!(skills[0].name, "git-master");
+    assert_eq!(skills[1].name, "frontend-ui-ux");
+    assert_eq!(
+        skills[1].description.as_deref(),
+        Some("UI/UX design")
+    );
 }

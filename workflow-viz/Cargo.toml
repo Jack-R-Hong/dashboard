@@ -1,0 +1,29 @@
+[package]
+name = "workflow-viz"
+version = "0.1.0"
+edition = "2021"
+description = "Interactive workflow visualization: charts, node-based editor, and workflow-engine integration"
+license = "MIT"
+
+[dependencies]
+egui = "0.33"
+tracing = "0.1"
+egui_plot = { version = "0.34", optional = true }
+egui-snarl = { version = "0.9", optional = true }
+eframe = { version = "0.33", optional = true }
+workflow-engine = { path = "../workflow-engine", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+
+[features]
+default = ["charts", "node-editor"]
+charts = ["dep:egui_plot"]
+node-editor = ["dep:egui-snarl"]
+workflow-integration = ["dep:workflow-engine", "dep:serde", "dep:serde_json", "node-editor"]
+app = ["dep:eframe", "charts", "node-editor"]
+serde = ["dep:serde", "dep:serde_json"]
+full = ["charts", "node-editor", "workflow-integration", "app", "serde"]
+
+[[example]]
+name = "demo"
+required-features = ["app"]

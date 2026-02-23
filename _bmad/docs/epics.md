@@ -8,9 +8,9 @@ lastStep: 4
 inputDocuments:
   - "_bmad/docs/prd.md"
   - "_bmad/docs/architecture.md"
-totalEpics: 6
-totalStories: 38
-estimatedEffort: "81-162 hours"
+totalEpics: 7
+totalStories: 42
+estimatedEffort: "89-178 hours"
 ---
 
 # Epics and Stories: ZeroClaw WebPush Dashboard
@@ -1984,14 +1984,15 @@ pub fn use_auth() -> AuthState {
 | Epic 4: Encrypted Notification Delivery | 7 | 4 | 2 | 1 | ~13 points |
 | Epic 5: Secure Notification Reception & Decryption | 6 | 1 | 4 | 1 | ~13 points |
 | Epic 6: User Interface & Error Handling | 8 | 1 | 6 | 1 | ~16 points |
-| **Total** | **38** | **8** | **22** | **8** | **~81 points** |
+| Epic 7: Workflow Visualization Library | 4 | 1 | 2 | 1 | ~8 points |
+| **Total** | **42** | **9** | **24** | **9** | **~89 points** |
 
 **Complexity Scale:**
 - Small (S): 1 point - 1-2 hours implementation
 - Medium (M): 2 points - 3-6 hours implementation  
 - Large (L): 3 points - 6-12 hours implementation
 
-**Estimated Total Implementation Time:** 81-162 hours (10-20 working days for single developer)
+**Estimated Total Implementation Time:** 89-178 hours (11-22 working days for single developer)
 
 ---
 
@@ -2005,6 +2006,7 @@ pub fn use_auth() -> AuthState {
 4. **Epic 4** → Server-side send capability, required by Epic 5 for testing
 5. **Epic 5** → Client-side receive & decrypt, completes push flow
 6. **Epic 6** → UI polish & error handling, integrates all previous epics
+7. **Epic 7** → Workflow visualization library (independent, can be developed in parallel with Epics 2-6)
 
 **Story Dependencies (cross-epic):**
 
@@ -2098,7 +2100,124 @@ pub fn use_auth() -> AuthState {
 
 ---
 
-### Future Enhancements (Post-MVP)
+### Epic 7: Workflow Visualization Library
+
+**Goal:** Provide a feature-gated Rust library crate (`workflow-viz`) for interactive charts, node-based workflow editing, and workflow-engine integration using egui.
+
+**User Value:** Developers and users can visually design, inspect, and modify workflows with an interactive node graph editor, and view data through line/bar/scatter charts — all within a native egui application.
+
+**FRs Covered:** None (new capability, independent of WebPush dashboard MVP)
+
+**Key Technologies:**
+- egui 0.33, egui_plot 0.34, egui-snarl 0.9, eframe 0.33
+- Cargo feature flags: `charts`, `node-editor`, `workflow-integration`, `app`, `serde`, `full`
+
+---
+
+### Story 7.1: Create workflow-viz Crate with Feature Flags ✅
+
+As a developer,
+I want a standalone library crate with Cargo feature flags,
+So that consumers can opt-in to only the visualization features they need.
+
+**Acceptance Criteria:**
+
+**Given** the dashboard workspace
+**When** I create `workflow-viz/Cargo.toml` with features:
+- `charts` — enables egui_plot-based chart widgets
+- `node-editor` — enables egui-snarl-based node graph editor
+- `workflow-integration` — enables conversion between workflow-engine types and visual nodes
+- `app` — enables eframe for standalone demo application
+- `serde` — enables serde derives on public types
+- `full` — enables all features
+- `default` — enables `charts` + `node-editor`
+
+**Then** `cargo check --features full` succeeds with zero warnings
+**And** each individual feature compiles independently
+**And** `--no-default-features` compiles (empty lib)
+
+**Status:** Complete
+
+**Complexity:** Small
+
+---
+
+### Story 7.2: Implement Charts Module (Line, Bar, Scatter) ✅
+
+As a developer,
+I want reusable chart widgets for line, bar, and scatter plots,
+So that data can be visualized in egui applications.
+
+**Acceptance Criteria:**
+
+**Given** `workflow-viz` with `charts` feature enabled
+**When** I use `LineChart`, `BarChart`, or `ScatterPlot` widgets:
+- Each accepts a `ChartConfig` and one or more `Series`
+- Each renders correctly within an egui `Ui`
+- `Series` holds `Vec<DataPoint>` where `DataPoint` has `x: f64, y: f64, label: Option<String>`
+
+**Then** charts render with proper axes, legends, and labels
+**And** `ChartConfig` controls title, axis labels, dimensions, and legend visibility
+
+**Status:** Complete
+
+**Complexity:** Medium
+
+---
+
+### Story 7.3: Implement Node-Based Workflow Editor ✅
+
+As a developer,
+I want an interactive drag-and-drop node graph editor,
+So that workflows can be visually designed and modified.
+
+**Acceptance Criteria:**
+
+**Given** `workflow-viz` with `node-editor` feature enabled
+**When** I use `WorkflowEditor`:
+- Nodes can be added, removed, and connected
+- Right-click context menu allows adding Step, Input, Output, Condition nodes
+- Connections validate port type compatibility (Trigger↔Trigger, JSON↔JSON, etc.)
+- Each node has configurable inputs/outputs with typed ports
+
+**Then** the editor renders an interactive node graph via egui-snarl
+**And** `WorkflowNode` has `kind` (Step/Input/Output/Condition), `label`, `inputs`, `outputs`, `properties`
+**And** node header colors differentiate by kind (blue=Step, green=Input, orange=Output, purple=Condition)
+
+**Status:** Complete
+
+**Complexity:** Large
+
+---
+
+### Story 7.4: Implement Workflow-Engine Integration ✅
+
+As a developer,
+I want to convert between `workflow-engine::WorkflowDef` and visual node graphs,
+So that existing workflow definitions can be loaded into the visual editor.
+
+**Acceptance Criteria:**
+
+**Given** `workflow-viz` with `workflow-integration` feature enabled
+**When** I call `workflow_to_nodes(&WorkflowDef)`:
+- Each step becomes a Step node with proper inputs/outputs
+- Workflow inputs become an Input node
+- Workflow outputs become an Output node
+- Conditional steps include `when` property
+- Nodes are positioned with auto-layout (vertical spacing)
+
+**And** `nodes_to_step_ids(&[(Pos2, WorkflowNode)])` extracts step action IDs
+
+**Then** round-trip conversion preserves step identity
+**And** the integration compiles only when `workflow-engine` path dependency is available
+
+**Status:** Complete
+
+**Complexity:** Medium
+
+---
+
+## Future Enhancements (Post-MVP)
 
 **Deferred to Version 2.0:**
 
@@ -2176,6 +2295,7 @@ So that [value/benefit].
 | Date | Version | Author | Changes |
 |------|---------|--------|---------|
 | 2026-02-23 | 1.0 | Jack + PM Agent | Initial epic and story creation from PRD + Architecture |
+| 2026-02-23 | 1.1 | Jack | Added Epic 7: Workflow Visualization Library (workflow-viz crate) |
 
 ---
 

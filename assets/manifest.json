@@ -1,0 +1,16 @@
+{
+  "name": "ZeroClaw Dashboard",
+  "short_name": "ZeroClaw",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1e293b",
+  "theme_color": "#3b82f6",
+  "description": "Secure, self-hosted push notification dashboard",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "32x32",
+      "type": "image/x-icon"
+    }
+  ]
+}
